@@ -5,6 +5,7 @@ namespace Activity\Todolog;
 use Illuminate\Support\ServiceProvider;
 use Activity\Todolog\Services\ActionLogger;
 use Activity\Todolog\Services\NotificationBroadcaster;
+use Activity\Todolog\Services\SseConnectionManager;
 
 class TodologServiceProvider extends ServiceProvider
 {
@@ -22,6 +23,13 @@ class TodologServiceProvider extends ServiceProvider
         // Register services
         $this->app->singleton(ActionLogger::class);
         $this->app->singleton(NotificationBroadcaster::class);
+
+        // ✅ NOUVEAU : Services SSE
+        $this->app->singleton(SseConnectionManager::class);
+        $this->app->singleton(SseHelper::class);
+
+        // ✅ NOUVEAU : Charger le helper function
+        require_once __DIR__ . '/Services/helpers.php';
     }
 
     /**
@@ -51,11 +59,6 @@ class TodologServiceProvider extends ServiceProvider
             __DIR__ . '/resources/views' => resource_path('views/vendor/todolog'),
         ], 'todolog-views');
 
-        // Publish logs directory structure
-        $this->publishes([
-            __DIR__ . '/storage/logs/.gitkeep' => storage_path('logs/.gitkeep'),
-        ], 'todolog-logs');
-
         // Publish all
         $this->publishes([
             __DIR__ . '/config/datastar-logger.php' => config_path('datastar-logger.php'),
@@ -66,6 +69,8 @@ class TodologServiceProvider extends ServiceProvider
 
         // Auto-create log file
         $this->ensureLogFileExists();
+
+        $this->scheduleCleanup();
     }
 
     /**
@@ -97,5 +102,15 @@ class TodologServiceProvider extends ServiceProvider
             'version' => '2.0.0',
             'description' => 'Todolog Actions Log File',
         ]) . "\n";
+    }
+    /**
+     * ✅ NOUVEAU : Programmer le nettoyage des connexions SSE
+     */
+    private function scheduleCleanup(): void
+    {
+        if ($this->app->runningInConsole()) {
+            // Nettoyer au démarrage en CLI
+                app(SseConnectionManager::class)->cleanupExpiredConnections();
+        }
     }
 }

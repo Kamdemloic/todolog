@@ -3,6 +3,7 @@
 namespace Activity\Todolog\Services;
 
 use Activity\Todolog\Events\ActionPerformedEvent;
+use Activity\Todolog\Services\SseConnectionManager;
 
 class NotificationBroadcaster
 {
@@ -18,7 +19,7 @@ class NotificationBroadcaster
         $targetUsers = $this->getTargetUsers($event, $config);
 
         foreach ($targetUsers as $userId) {
-            // Envoyer le script via SSE à l'utilisateur
+            // ✅ CORRIGÉ : Utiliser le helper SSE
             sse()->user($userId)->executeScript($script);
         }
     }
@@ -32,11 +33,10 @@ class NotificationBroadcaster
             'user' => $event->getUserName(),
             'action' => $event->action,
             'model' => class_basename($event->model),
-            'duration' => config('todolog.broadcasting.toast_duration', 5000)
+            'duration' => config('todolog.toast.duration', 5000)  // ✅ CORRIGÉ
         ];
 
         $jsonData = json_encode($actionData);
-
         return "window.showToast({$jsonData});";
     }
 
@@ -88,18 +88,15 @@ class NotificationBroadcaster
         };
     }
 
+    // ✅ CORRIGÉ : Utiliser le helper SSE
     private function getAllConnectedUsers(): array
     {
-        // Récupérer tous les utilisateurs connectés via SSE
         return sse()->getConnectedUserIds();
     }
 
     private function getAllConnectedUsersExcept(int $excludeId): array
     {
-        return array_filter(
-            $this->getAllConnectedUsers(),
-            fn($userId) => $userId !== $excludeId
-        );
+        return sse()->getAllConnectedUsersExcept($excludeId);
     }
 
     private function getUsersByRoles(array $roles): array
@@ -108,12 +105,12 @@ class NotificationBroadcaster
             return [];
         }
 
-        // Récupérer utilisateurs connectés avec rôles spécifiés
-        return sse()->getConnectedUserIds()
-            ->filter(function($userId) use ($roles) {
+        return array_filter(
+            sse()->getConnectedUserIds(),
+            function($userId) use ($roles) {
                 $user = \App\Models\User::find($userId);
                 return $user && $user->hasAnyRole($roles);
-            })
-            ->toArray();
+            }
+        );
     }
 }

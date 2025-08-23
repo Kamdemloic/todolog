@@ -1,5 +1,6 @@
 <?php
 
+// src/Services/ActionLogger.php - VERSION CORRIGÉE
 namespace Activity\Todolog\Services;
 
 class ActionLogger
@@ -9,26 +10,26 @@ class ActionLogger
 
     public function __construct()
     {
-        $this->logPath = config('datastar-logger.log_path');
-        $this->maxLogSize = config('datastar-logger.max_log_size', 10 * 1024 * 1024);
+        // ✅ CORRIGÉ : Utiliser todolog.* au lieu de datastar-logger.*
+        $this->logPath = config('todolog.log_path', storage_path('logs/todolog_actions.log'));
+        $this->maxLogSize = config('todolog.max_log_size', 10 * 1024 * 1024);
 
-        // S'assurer que le fichier existe
         $this->ensureLogFileExists();
     }
 
     public function log(array $data): void
     {
-        // Vérifier la rotation si nécessaire
         $this->rotateIfNeeded();
 
+        // ✅ CORRIGÉ : Format adapté au trait HasActionHooks
         $logEntry = [
-            'timestamp' => $data['timestamp']->format('d-m-Y H:i:s'),
+            'timestamp' => $data['timestamp']->format('Y-m-d H:i:s'),  // Format uniforme
             'user_id' => $data['user_id'],
-            'action' => $data['action_type'],
-            'target_id' => $data['target_id'],
-            'before_state' => $data['before_state'],
-            'after_state' => $data['after_state'],
-            // 'can_undo' => $this->canUndo($data['action_type']),
+            'action' => $data['action'],  // Directement depuis le trait
+            'model' => $data['model'],    // Classe du modèle
+            'model_id' => $data['model_id'],  // ID du modèle
+            // 'before_state' => $data['before_state'] ?? null,
+            // 'after_state' => $data['after_state'] ?? null,
         ];
 
         file_put_contents(
@@ -58,8 +59,6 @@ class ActionLogger
             $archivePath = str_replace('.log', "_{$timestamp}.log", $this->logPath);
 
             rename($this->logPath, $archivePath);
-
-            // Créer un nouveau fichier
             file_put_contents($this->logPath, $this->getLogFileHeader());
             chmod($this->logPath, 0644);
         }
@@ -70,13 +69,8 @@ class ActionLogger
         return json_encode([
             'created_at' => now()->toISOString(),
             'package' => 'activity/todolog',
-            'description' => 'Datastar Actions Log File',
+            'version' => '2.0.0',
+            'description' => 'Todolog Actions Log File',
         ]) . "\n";
     }
-
-    // private function canUndo(string $actionType): bool
-    // {
-    //     $undoableActions = config('datastar-logger.undoable_actions', []);
-    //     return in_array($actionType, $undoableActions);
-    // }
 }

@@ -92,5 +92,8 @@ return [
 
         // Heartbeat interval (secondes)
         'heartbeat_interval' => 30,
+
+        // TTL des connexions (secondes)
+        'connection_ttl' => 3600,
     ],
 ];
