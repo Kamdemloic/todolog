@@ -3,7 +3,8 @@
 namespace Activity\Todolog;
 
 use Illuminate\Support\ServiceProvider;
-use Activity\Todolog\Http\Middleware\TodoActionLogger;
+use Activity\Todolog\Services\ActionLogger;
+use Activity\Todolog\Services\NotificationBroadcaster;
 
 class TodologServiceProvider extends ServiceProvider
 {
@@ -12,7 +13,6 @@ class TodologServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        \Log::info('📦 TodologServiceProvider::register() called');
         // Merge config
         $this->mergeConfigFrom(
             __DIR__ . '/config/datastar-logger.php',
@@ -20,9 +20,8 @@ class TodologServiceProvider extends ServiceProvider
         );
 
         // Register services
-        $this->app->singleton(ActionDetector::class);
-        $this->app->singleton(StateCapture::class);
         $this->app->singleton(ActionLogger::class);
+        $this->app->singleton(NotificationBroadcaster::class);
     }
 
     /**
@@ -30,72 +29,73 @@ class TodologServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
-        // $this->loadMiddlewareFrom(__DIR__.'/../http/middleware');
+        // Load routes
+        $this->loadRoutesFrom(__DIR__ . '/../routes/web.php');
 
-        \Log::info('🚀 TodologServiceProvider::boot() called');
+        // Load views
+        $this->loadViewsFrom(__DIR__ . '/resources/views', 'todolog');
 
-        // Auto-register middleware pour les routes Datastar
-        $this->app['router']->pushMiddlewareToGroup('web', TodoActionLogger::class);
-        \Log::info('✅ Middleware TodoActionLogger added to web group');
-
-        // Publier la config
+        // Publish config
         $this->publishes([
             __DIR__ . '/config/datastar-logger.php' => config_path('datastar-logger.php'),
-        ], 'config');
+        ], 'todolog-config');
 
-        // 🎯 NOUVEAU: Publier le fichier log initial
+        // Publish assets
         $this->publishes([
-            __DIR__ . '/storage/logs/datastar_actions.log' => storage_path('logs/datastar_actions.log'),
-        ], 'logs');
+            __DIR__ . '/resources/js' => public_path('vendor/todolog/js'),
+            __DIR__ . '/resources/css' => public_path('vendor/todolog/css'),
+        ], 'todolog-assets');
 
-        // 🎯 Publier tout en une fois
+        // Publish views
+        $this->publishes([
+            __DIR__ . '/resources/views' => resource_path('views/vendor/todolog'),
+        ], 'todolog-views');
+
+        // Publish logs directory structure
+        $this->publishes([
+            __DIR__ . '/storage/logs/.gitkeep' => storage_path('logs/.gitkeep'),
+        ], 'todolog-logs');
+
+        // Publish all
         $this->publishes([
             __DIR__ . '/config/datastar-logger.php' => config_path('datastar-logger.php'),
-            __DIR__ . '/storage/logs/datastar_actions.log' => storage_path('logs/datastar_actions.log'),
+            __DIR__ . '/resources/js' => public_path('vendor/todolog/js'),
+            __DIR__ . '/resources/css' => public_path('vendor/todolog/css'),
+            __DIR__ . '/resources/views' => resource_path('views/vendor/todolog'),
         ], 'todolog');
 
-        // 🎯 Auto-créer le fichier log si il n'existe pas
+        // Auto-create log file
         $this->ensureLogFileExists();
     }
-     /**
-     * S'assurer que le fichier log existe
+
+    /**
+     * Ensure log file exists
      */
     private function ensureLogFileExists(): void
     {
-        $logPath = storage_path('logs/datastar_actions.log');
+        $logPath = config('datastar-logger.log_path', storage_path('logs/datastar_actions.log'));
 
         if (!file_exists($logPath)) {
-            // Créer le répertoire si nécessaire
             $logDir = dirname($logPath);
             if (!is_dir($logDir)) {
                 mkdir($logDir, 0755, true);
             }
 
-            // Copier le fichier template depuis le package
-            $templatePath = __DIR__ . '/storage/logs/datastar_actions.log';
-            if (file_exists($templatePath)) {
-                copy($templatePath, $logPath);
-            } else {
-                // Créer un fichier vide avec un header
-                file_put_contents($logPath, $this->getLogFileHeader());
-            }
-
-            // Définir les permissions appropriées
+            file_put_contents($logPath, $this->getLogFileHeader());
             chmod($logPath, 0644);
         }
     }
 
     /**
-     * Header pour le fichier log
+     * Log file header
      */
     private function getLogFileHeader(): string
     {
         return json_encode([
             'created_at' => now()->toISOString(),
             'package' => 'activity/todolog',
-            'version' => '1.0.0',
-            'description' => 'Datastar Actions Log File',
+            'version' => '2.0.0',
+            'description' => 'Todolog Actions Log File',
         ]) . "\n";
     }
 }
