@@ -6,10 +6,13 @@
     "autoload": {
         "psr-4": {
             "Activity\\Todolog\\": "src/"
-        }
+        },
+        "files": [
+            "src/Services/helpers.php"
+        ]
     },
     "extra":{
-        "laravel":{
+        "laravel": {
             "providers":[
                 "Activity\\Todolog\\TodologServiceProvider"
             ]

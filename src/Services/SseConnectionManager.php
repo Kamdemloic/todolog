@@ -174,6 +174,7 @@ class SseHelper
         $this->connectionManager = $connectionManager;
     }
 
+
     /**
      * Envoyer une notification à un utilisateur spécifique
      */

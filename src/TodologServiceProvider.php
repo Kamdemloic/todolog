@@ -37,6 +37,8 @@ class TodologServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+
+        require_once __DIR__ . '/Services/helpers.php';
         // Load routes
         $this->loadRoutesFrom(__DIR__ . '/../routes/web.php');
 
@@ -71,6 +73,8 @@ class TodologServiceProvider extends ServiceProvider
         $this->ensureLogFileExists();
 
         $this->scheduleCleanup();
+
+
     }
 
     /**

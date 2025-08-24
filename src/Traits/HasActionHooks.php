@@ -87,14 +87,14 @@ trait HasActionHooks
     private function shouldBroadcast(string $action): bool
     {
         // 1. Broadcasting globalement désactivé
-        if (!config('todolog.broadcasting.enabled', true)) {
-            return false;
-        }
+        // if (!config('todolog.broadcasting.enabled', true)) {
+        //     return false;
+        // }
 
         // 2. Pas d'utilisateur authentifié
-        if (!auth()->id()) {
-            return false;
-        }
+        // if (!auth()->id()) {
+        //     return false;
+        // }
 
         // 3. Modèles exclus du broadcasting
         $excludedModels = config('todolog.broadcasting.excluded_models', [

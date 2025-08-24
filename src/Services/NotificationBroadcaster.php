@@ -3,15 +3,14 @@
 namespace Activity\Todolog\Services;
 
 use Activity\Todolog\Events\ActionPerformedEvent;
-use Activity\Todolog\Services\SseConnectionManager;
 
 class NotificationBroadcaster
 {
     public function broadcast(ActionPerformedEvent $event)
     {
-        $config = config('todolog.broadcasting');
+        $config = config('todolog.broadcasting', []);
 
-        if (!$config['enabled']) {
+        if (!($config['enabled'] ?? true)) {
             return;
         }
 
@@ -19,7 +18,6 @@ class NotificationBroadcaster
         $targetUsers = $this->getTargetUsers($event, $config);
 
         foreach ($targetUsers as $userId) {
-            // ✅ CORRIGÉ : Utiliser le helper SSE
             sse()->user($userId)->executeScript($script);
         }
     }
@@ -33,7 +31,7 @@ class NotificationBroadcaster
             'user' => $event->getUserName(),
             'action' => $event->action,
             'model' => class_basename($event->model),
-            'duration' => config('todolog.toast.duration', 5000)  // ✅ CORRIGÉ
+            'duration' => config('todolog.toast.duration', 5000)
         ];
 
         $jsonData = json_encode($actionData);
@@ -88,16 +86,17 @@ class NotificationBroadcaster
         };
     }
 
-    // ✅ CORRIGÉ : Utiliser le helper SSE
     private function getAllConnectedUsers(): array
     {
-        return sse()->getConnectedUserIds();
+        return todolog_sse()->getConnectedUserIds();
     }
 
+    // ✅ CORRIGÉ : Utiliser la méthode qui existe
     private function getAllConnectedUsersExcept(int $excludeId): array
     {
-        return sse()->getAllConnectedUsersExcept($excludeId);
+        return todolog_sse()->getAllConnectedUsersExcept($excludeId);
     }
+
 
     private function getUsersByRoles(array $roles): array
     {

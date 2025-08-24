@@ -1,12 +1,8 @@
 <?php
 
-// src/Services/helpers.php
-if (!function_exists('sse')) {
-    /**
-     * Helper global pour SSE
-     */
-    function sse(): Activity\Todolog\Services\SseHelper
+if (!function_exists('todolog_sse')) {
+    function todolog_sse(): \Activity\Todolog\Services\SseHelper
     {
-        return app(Activity\Todolog\Services\SseHelper::class);
+        return app(\Activity\Todolog\Services\SseHelper::class);
     }
 }

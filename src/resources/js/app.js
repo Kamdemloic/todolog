@@ -52,17 +52,29 @@ class TodologSSE {
     }
 
     handleMessage(data) {
-        switch (data.type) {
-            case 'connection':
-                console.log('Todolog SSE authenticated:', data.user_id);
-                break;
-            case 'heartbeat':
-                // Silent heartbeat
-                break;
-            default:
-                console.log('Unknown SSE message type:', data);
-        }
+    switch (data.type) {
+        case 'connection':
+            console.log('✅ Todolog SSE connecté:', data.user_id);
+            break;
+        case 'heartbeat':
+            // Silent heartbeat
+            break;
+        case 'execute_script':
+            // Exécuter le script JavaScript (notifications toast)
+            try {
+                eval(data.data.script);
+            } catch (e) {
+                console.error('Erreur exécution script SSE:', e);
+            }
+            break;
+        case 'data':
+            // Autres données SSE
+            console.log('Données SSE reçues:', data.data);
+            break;
+        default:
+            console.log('Type de message SSE inconnu:', data.type, data);
     }
+}
 
     handleReconnection() {
         if (this.reconnectAttempts >= this.maxReconnectAttempts) {
